@@ -7,6 +7,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -31,22 +32,17 @@ func NewWriter(root, label string) (*Writer, error) {
 	return &Writer{dir: dir, now: time.Now}, nil
 }
 
-// Save writes img as a PNG file and returns its path. PNG is lossless, so
-// training sees exactly what the camera delivered, and any image viewer can
-// open it.
+// Save writes img as a PNG file named after the time and returns its path.
+// PNG is lossless, so training sees exactly what the camera delivered, and
+// any image viewer can open it. Save is not safe for concurrent use.
 func (w *Writer) Save(img image.Image) (string, error) {
 	f, path, err := w.create()
 	if err != nil {
 		return "", err
 	}
-	if err := png.Encode(f, img); err != nil {
-		f.Close()
+	if err := encode(f, img); err != nil {
 		os.Remove(path)
-		return "", fmt.Errorf("dataset: encode %s: %w", path, err)
-	}
-	if err := f.Close(); err != nil {
-		os.Remove(path)
-		return "", fmt.Errorf("dataset: %w", err)
+		return "", err
 	}
 	return path, nil
 }
@@ -68,4 +64,46 @@ func (w *Writer) create() (*os.File, string, error) {
 		}
 		return f, path, nil
 	}
+}
+
+// SaveAs writes img as name.png unless that file exists, and reports whether
+// it wrote it. Running a conversion again therefore only adds what is
+// missing. SaveAs is safe for concurrent use.
+//
+// The image is written to a temporary file first and then linked to its
+// name. A run that is killed halfway leaves no broken name.png behind that a
+// later run would mistake for a finished one.
+func (w *Writer) SaveAs(name string, img image.Image) (bool, error) {
+	if name == "" || strings.HasPrefix(name, ".") || strings.ContainsAny(name, `/\`) {
+		return false, fmt.Errorf("dataset: invalid file name %q", name)
+	}
+	tmp, err := os.CreateTemp(w.dir, ".partial-*")
+	if err != nil {
+		return false, fmt.Errorf("dataset: %w", err)
+	}
+	defer os.Remove(tmp.Name())
+	if err := encode(tmp, img); err != nil {
+		return false, err
+	}
+	// Unlike a rename, a link fails if the target exists.
+	err = os.Link(tmp.Name(), filepath.Join(w.dir, name+".png"))
+	if errors.Is(err, os.ErrExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("dataset: %w", err)
+	}
+	return true, nil
+}
+
+// encode writes img as PNG and closes f.
+func encode(f *os.File, img image.Image) error {
+	if err := png.Encode(f, img); err != nil {
+		f.Close()
+		return fmt.Errorf("dataset: encode %s: %w", f.Name(), err)
+	}
+	if err := f.Close(); err != nil {
+		return fmt.Errorf("dataset: %w", err)
+	}
+	return nil
 }
