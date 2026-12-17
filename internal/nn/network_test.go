@@ -1,6 +1,8 @@
 package nn
 
 import (
+	"fmt"
+	"math/rand/v2"
 	"slices"
 	"strings"
 	"testing"
@@ -50,5 +52,45 @@ func TestNetworkRejectsMismatch(t *testing.T) {
 	_, err := smallNet(t, 8, 16) // the dense layer would need 32 inputs
 	if err == nil || !strings.Contains(err.Error(), "layer 4") {
 		t.Errorf("got %v, want an error naming layer 4", err)
+	}
+}
+
+func TestNetworkGradients(t *testing.T) {
+	// Every layer passed its own check; this one checks that they also work
+	// together, gradients flowing back through the whole chain.
+	rng := rand.New(rand.NewPCG(7, 7))
+	n, err := smallNet(t, 4, 2*2*2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	randomize(rng, n.Params())
+	if err := gradCheck(n.forward, n.Backward, n.Params(), randomTensor(rng, 1, 4, 4)); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestNetworkLossGradient(t *testing.T) {
+	// The same, ending in the real loss instead of the check's weighted sum.
+	rng := rand.New(rand.NewPCG(8, 8))
+	n, err := smallNet(t, 4, 2*2*2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	randomize(rng, n.Params())
+	x := randomTensor(rng, 1, 4, 4)
+	loss := func() float64 { l, _ := SoftmaxCrossEntropy(n.forward(x), 1); return l }
+
+	for _, p := range n.Params() {
+		p.Grad.Zero()
+	}
+	_, g := SoftmaxCrossEntropy(n.forward(x), 1)
+	dx := n.Backward(g)
+	if err := compare("input", x, dx, loss); err != nil {
+		t.Error(err)
+	}
+	for i, p := range n.Params() {
+		if err := compare(fmt.Sprintf("param %d", i), p.Value, p.Grad, loss); err != nil {
+			t.Error(err)
+		}
 	}
 }
