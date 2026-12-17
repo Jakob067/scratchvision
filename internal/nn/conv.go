@@ -125,3 +125,7 @@ func (c *Conv2D) Backward(g *tensor.Tensor) *tensor.Tensor {
 func (c *Conv2D) Params() []Param { return []Param{c.W, c.B} }
 
 var _ Layer = (*Conv2D)(nil)
+
+func (c *Conv2D) replica() Layer {
+	return &Conv2D{W: c.W.share(), B: c.B.share(), inC: c.inC, outC: c.outC, k: c.k, pad: c.pad}
+}

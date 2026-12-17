@@ -69,3 +69,15 @@ func (n *Network) Params() []Param {
 	}
 	return ps
 }
+
+// Replica returns a copy of the network that shares the weights but has its
+// own gradients and its own memory of the last input. Copies can run
+// Forward and Backward at the same time, on different goroutines, as long as
+// nobody changes the weights meanwhile.
+func (n *Network) Replica() *Network {
+	layers := make([]Layer, len(n.layers))
+	for i, l := range n.layers {
+		layers[i] = l.replica()
+	}
+	return &Network{layers: layers, in: n.in, out: n.out}
+}

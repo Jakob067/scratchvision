@@ -73,3 +73,5 @@ func (m *MaxPool) Backward(g *tensor.Tensor) *tensor.Tensor {
 func (m *MaxPool) Params() []Param { return nil }
 
 var _ Layer = (*MaxPool)(nil)
+
+func (m *MaxPool) replica() Layer { return &MaxPool{size: m.size} }

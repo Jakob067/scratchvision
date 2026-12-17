@@ -44,4 +44,13 @@ type Layer interface {
 	Backward(grad *tensor.Tensor) *tensor.Tensor
 	// Params returns the learnable parameters, if any.
 	Params() []Param
+	// replica returns a copy that shares the weights but has its own
+	// gradients and its own memory of the last input. Being unexported, it
+	// limits Layer to the layers of this package.
+	replica() Layer
+}
+
+// share returns a parameter with the same values and its own, zero gradient.
+func (p Param) share() Param {
+	return Param{Value: p.Value, Grad: tensor.New(p.Grad.Shape...), FanIn: p.FanIn}
 }

@@ -76,3 +76,7 @@ func (d *Dense) Backward(g *tensor.Tensor) *tensor.Tensor {
 func (d *Dense) Params() []Param { return []Param{d.W, d.B} }
 
 var _ Layer = (*Dense)(nil)
+
+func (d *Dense) replica() Layer {
+	return &Dense{W: d.W.share(), B: d.B.share(), nIn: d.nIn, nOut: d.nOut}
+}

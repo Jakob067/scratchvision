@@ -42,3 +42,5 @@ func (r *ReLU) Backward(g *tensor.Tensor) *tensor.Tensor {
 func (r *ReLU) Params() []Param { return nil }
 
 var _ Layer = (*ReLU)(nil)
+
+func (r *ReLU) replica() Layer { return new(ReLU) }

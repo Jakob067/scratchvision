@@ -33,3 +33,5 @@ func (f *Flatten) Backward(g *tensor.Tensor) *tensor.Tensor {
 func (f *Flatten) Params() []Param { return nil }
 
 var _ Layer = (*Flatten)(nil)
+
+func (f *Flatten) replica() Layer { return new(Flatten) }

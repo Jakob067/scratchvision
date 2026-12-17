@@ -94,3 +94,32 @@ func TestNetworkLossGradient(t *testing.T) {
 		}
 	}
 }
+
+func TestReplica(t *testing.T) {
+	rng := rand.New(rand.NewPCG(9, 9))
+	n, err := smallNet(t, 4, 2*2*2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	randomize(rng, n.Params())
+	r := n.Replica()
+	x := randomTensor(rng, 1, 4, 4)
+
+	a, _ := n.Forward(x)
+	b, _ := r.Forward(x)
+	if !slices.Equal(a.Data, b.Data) {
+		t.Fatal("replica computes something else")
+	}
+
+	r.Backward(b)
+	for i, p := range n.Params() {
+		if slices.ContainsFunc(p.Grad.Data, func(v float64) bool { return v != 0 }) {
+			t.Errorf("param %d: replica's Backward changed the original's gradient", i)
+		}
+	}
+
+	n.Params()[0].Value.Data[0] += 1 // the weights are shared
+	if r.Params()[0].Value.Data[0] != n.Params()[0].Value.Data[0] {
+		t.Error("replica does not share the weights")
+	}
+}
