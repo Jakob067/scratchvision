@@ -10,10 +10,12 @@ import (
 	"deskwatch/internal/frame"
 )
 
-const cameraHint = "deskwatch: still waiting for the first frame. Check that your terminal app " +
-	"may use the camera (System Settings > Privacy & Security > Camera)."
+const cameraHint = "deskwatch: waiting for the camera, which can take a few seconds to start. " +
+	"If nothing appears, check that your terminal app may use the camera " +
+	"(System Settings > Privacy & Security > Camera)."
 
-// hinted explains a silent camera: without permission ffmpeg can block without
+// hinted explains a silent camera. The camera can take several seconds to
+// deliver its first frame, and without permission ffmpeg blocks without
 // printing any error.
 type hinted struct {
 	frame.Source

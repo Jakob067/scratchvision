@@ -45,7 +45,7 @@ func watch(ctx context.Context, camera ffmpeg.Config, cfg motion.Config) error {
 		return err
 	}
 	defer src.Close()
-	err = run(ctx, withHint(src, os.Stderr, 5*time.Second), det, os.Stdout, isTerminal(os.Stdout))
+	err = run(ctx, withHint(src, os.Stderr, 10*time.Second), det, os.Stdout, isTerminal(os.Stdout))
 	if ctx.Err() != nil {
 		return nil // Ctrl+C is the normal way to stop
 	}
