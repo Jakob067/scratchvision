@@ -24,7 +24,7 @@ func TestEvaluate(t *testing.T) {
 		x.Data[0] = v
 		return Example{X: x, Class: class}
 	}
-	tr := newTrainer(t, net, Config{LearningRate: 0.1, BatchSize: 1})
+	tr := newTrainer(t, net, Config{LearningRate: 0.1, BatchSize: 1, Workers: 2})
 	score, err := tr.Evaluate([]Example{ex(1, 1), ex(-1, 0), ex(1, 0)})
 	if err != nil {
 		t.Fatal(err)

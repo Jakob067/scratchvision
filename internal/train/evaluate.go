@@ -39,18 +39,17 @@ func (t *Trainer) Evaluate(examples []Example) (Score, error) {
 	if len(examples) == 0 {
 		return Score{}, nil
 	}
-	var loss float64
-	var right int
-	for _, ex := range examples {
-		l, ok, err := evaluate(t.net, ex)
-		if err != nil {
-			return Score{}, err
-		}
-		loss += l
+	total, err := t.pool.run(examples, func(net *nn.Network, ex Example) (result, error) {
+		loss, ok, err := evaluate(net, ex)
+		r := result{loss: loss}
 		if ok {
-			right++
+			r.right = 1
 		}
+		return r, err
+	})
+	if err != nil {
+		return Score{}, err
 	}
 	n := len(examples)
-	return Score{Loss: loss / float64(n), Accuracy: float64(right) / float64(n), N: n}, nil
+	return Score{Loss: total.loss / float64(n), Accuracy: float64(total.right) / float64(n), N: n}, nil
 }

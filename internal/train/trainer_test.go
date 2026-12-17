@@ -58,7 +58,7 @@ func newTrainer(t *testing.T, net *nn.Network, cfg Config) *Trainer {
 
 func TestBatchLowersLoss(t *testing.T) {
 	batch := brightDark(rand.New(rand.NewPCG(2, 2)), 16)
-	tr := newTrainer(t, tinyNet(t), Config{LearningRate: 0.1, BatchSize: 16})
+	tr := newTrainer(t, tinyNet(t), Config{LearningRate: 0.1, BatchSize: 16, Workers: 2})
 	first, err := tr.batch(batch)
 	if err != nil {
 		t.Fatal(err)
@@ -75,7 +75,11 @@ func TestBatchLowersLoss(t *testing.T) {
 }
 
 func TestNewRejectsBadConfig(t *testing.T) {
-	for _, cfg := range []Config{{LearningRate: 0, BatchSize: 1}, {LearningRate: 0.1, BatchSize: 0}} {
+	for _, cfg := range []Config{
+		{LearningRate: 0, BatchSize: 1, Workers: 1},
+		{LearningRate: 0.1, BatchSize: 0, Workers: 1},
+		{LearningRate: 0.1, BatchSize: 1, Workers: 0},
+	} {
 		if _, err := New(tinyNet(t), cfg, 1); err == nil {
 			t.Errorf("%+v: want error", cfg)
 		}
