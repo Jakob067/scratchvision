@@ -99,6 +99,56 @@ Good data matters more than a clever network:
 | `-device` | `0`     | camera index or name             |
 | `-dir`    | `data`  | root folder of the dataset       |
 
+## Using COCO photos
+
+Recording thousands of frames yourself takes a while. The validation set of
+[COCO](https://cocodataset.org) has 5,000 photos with marked people, which
+`cmd/coco` turns into frames in the same format as `collect` records.
+
+Download and unpack the photos and annotations (about 1 GB; the server can be
+slow, and `-C -` resumes an interrupted download):
+
+```sh
+mkdir -p data/raw/coco && cd data/raw/coco
+curl -L -C - -# -O http://images.cocodataset.org/zips/val2017.zip
+curl -L -C - -# -O http://images.cocodataset.org/annotations/annotations_trainval2017.zip
+unzip -q val2017.zip
+unzip -q annotations_trainval2017.zip annotations/instances_val2017.json
+cd ../../..
+```
+
+Then convert them:
+
+```sh
+go run ./cmd/coco
+```
+
+```
+converted 5000/5000
+Done in 2.7s:
+  person/yes    2454
+  person/no     2377
+  skipped        169  (only people too small to count)
+```
+
+Each photo is cropped to 16:9, labelled, turned grey and shrunk to 320x180.
+A person counts if they cover at least 0.5% of the crop; photos with only
+smaller people are skipped rather than labelled "no person". The frames go to
+`data/coco/person/{yes,no}`, apart from your own frames, and keep COCO's
+number as their name. Running the command again only adds missing frames.
+
+COCO's annotations are CC BY 4.0, but every photo has its own licence, many
+of them non-commercial. Fine for learning; do not publish the frames.
+
+| Flag           | Default                                          | Meaning                                       |
+|----------------|--------------------------------------------------|-----------------------------------------------|
+| `-annotations` | `data/raw/coco/annotations/instances_val2017.json` | COCO annotation file                        |
+| `-images`      | `data/raw/coco/val2017`                          | folder of the COCO photos                     |
+| `-out`         | `data/coco`                                      | root folder for the frames                    |
+| `-min-area`    | `0.005`                                          | fraction a person must cover to count         |
+| `-limit`       | `0`                                              | convert at most this many photos (0: all)     |
+| `-workers`     | number of CPU cores                              | photos converted at the same time             |
+
 ## Tests
 
 ```sh
