@@ -2,6 +2,8 @@ package ffmpeg
 
 import (
 	"bytes"
+	"errors"
+	"io"
 	"slices"
 	"testing"
 	"testing/iotest"
@@ -18,5 +20,15 @@ func TestReadFrame(t *testing.T) {
 		if !slices.Equal(img.Pix, want) {
 			t.Errorf("got %v, want %v", img.Pix, want)
 		}
+	}
+}
+
+func TestReadFrameEnd(t *testing.T) {
+	if _, err := readFrame(bytes.NewReader(nil), 3, 2); err != io.EOF {
+		t.Errorf("empty stream: got %v, want io.EOF", err)
+	}
+	_, err := readFrame(bytes.NewReader([]byte{1, 2}), 3, 2)
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Errorf("short stream: got %v, want io.ErrUnexpectedEOF", err)
 	}
 }
