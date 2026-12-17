@@ -60,12 +60,12 @@ func (d *Dense) Forward(x *tensor.Tensor) *tensor.Tensor {
 func (d *Dense) Backward(g *tensor.Tensor) *tensor.Tensor {
 	dx := tensor.New(d.nIn)
 	w, dw, db := d.W.Value.Data, d.W.Grad.Data, d.B.Grad.Data
-	for o, go_ := range g.Data {
+	for o, gv := range g.Data {
 		row, drow := w[o*d.nIn:][:d.nIn], dw[o*d.nIn:][:d.nIn]
-		db[o] += go_
+		db[o] += gv
 		for i, v := range d.in.Data {
-			drow[i] += go_ * v
-			dx.Data[i] += go_ * row[i]
+			drow[i] += gv * v
+			dx.Data[i] += gv * row[i]
 		}
 	}
 	return dx
