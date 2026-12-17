@@ -17,8 +17,9 @@ type result struct {
 // whole processor.
 //
 // It stops handing out jobs after the first error and returns that error
-// together with the counts of the photos converted so far.
-func convertAll(jobs []job, workers int, convert func(job) (coco.Label, error)) (map[coco.Label]int, error) {
+// together with the counts of the photos converted so far. If progress is
+// not nil, it is called after every finished job.
+func convertAll(jobs []job, workers int, convert func(job) (coco.Label, error), progress func(done int)) (map[coco.Label]int, error) {
 	next := make(chan job)       // jobs waiting for a worker
 	results := make(chan result) // finished jobs
 	quit := make(chan struct{})  // closed on the first error
@@ -51,7 +52,12 @@ func convertAll(jobs []job, workers int, convert func(job) (coco.Label, error)) 
 	// Only this goroutine touches counts, so it needs no lock.
 	counts := map[coco.Label]int{}
 	var first error
+	done := 0
 	for r := range results {
+		done++
+		if progress != nil {
+			progress(done)
+		}
 		if r.err != nil {
 			if first == nil {
 				first = r.err

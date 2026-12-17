@@ -32,10 +32,11 @@ func run() error {
 		return err
 	}
 	start := time.Now()
-	counts, err := convertAll(js, runtime.NumCPU(), c.convert)
+	counts, err := convertAll(js, runtime.NumCPU(), c.convert, progress(os.Stdout, len(js)))
 	if err != nil {
+		fmt.Println()
 		return err
 	}
-	fmt.Println(counts, time.Since(start).Round(time.Millisecond))
+	report(os.Stdout, counts, time.Since(start))
 	return nil
 }
