@@ -35,6 +35,12 @@ func record(ctx context.Context, label string) error {
 		return err
 	}
 	defer src.Close()
-	_, err = collect(ctx, src, w, label, 200, 500*time.Millisecond, os.Stdout)
+
+	n := 200
+	fmt.Printf("Recording %d frames for %s in ", n, label)
+	if err := countdown(ctx, os.Stdout, 3, time.Second); err != nil {
+		return err
+	}
+	_, err = collect(ctx, src, w, label, n, 500*time.Millisecond, os.Stdout)
 	return err
 }
