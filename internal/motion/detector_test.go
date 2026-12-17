@@ -68,3 +68,17 @@ func TestNewRejectsBadConfig(t *testing.T) {
 		}
 	}
 }
+
+func TestDetectorHold(t *testing.T) {
+	d, err := New(Config{PixelThreshold: 20, ScoreThreshold: 0.01, HoldFrames: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	update(t, d, scene(0, 0))
+	update(t, d, scene(10, 10))
+	for i, want := range []bool{true, true, false} {
+		if r := update(t, d, scene(10, 10)); r.Moving != want {
+			t.Errorf("still frame %d: moving = %v, want %v", i+1, r.Moving, want)
+		}
+	}
+}

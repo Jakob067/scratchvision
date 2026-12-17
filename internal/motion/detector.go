@@ -9,11 +9,12 @@ import (
 type Config struct {
 	PixelThreshold int     // brightness change (0-255) that counts a pixel as changed
 	ScoreThreshold float64 // fraction of changed pixels that counts as motion
+	HoldFrames     int     // frames that motion stays reported after it stops
 }
 
 // DefaultConfig is a starting point for an indoor webcam.
 func DefaultConfig() Config {
-	return Config{PixelThreshold: 20, ScoreThreshold: 0.01}
+	return Config{PixelThreshold: 20, ScoreThreshold: 0.01, HoldFrames: 8}
 }
 
 func (c Config) validate() error {
@@ -22,6 +23,9 @@ func (c Config) validate() error {
 	}
 	if !(c.ScoreThreshold >= 0 && c.ScoreThreshold <= 1) {
 		return fmt.Errorf("motion: score threshold %v outside 0-1", c.ScoreThreshold)
+	}
+	if c.HoldFrames < 0 {
+		return fmt.Errorf("motion: negative hold frames %d", c.HoldFrames)
 	}
 	return nil
 }
@@ -37,6 +41,7 @@ type Result struct {
 type Detector struct {
 	cfg  Config
 	prev *image.Gray
+	hold int // frames left to keep reporting motion
 }
 
 // New returns a Detector with the given settings.
@@ -62,7 +67,15 @@ func (d *Detector) Update(img *image.Gray) (Result, error) {
 	removeShift(delta)
 
 	s := score(delta, d.cfg.PixelThreshold)
-	return Result{Score: s, Moving: s > d.cfg.ScoreThreshold}, nil
+	// Real movement has brief pauses; holding the state avoids flicker.
+	moving := s > d.cfg.ScoreThreshold
+	if moving {
+		d.hold = d.cfg.HoldFrames
+	} else if d.hold > 0 {
+		d.hold--
+		moving = true
+	}
+	return Result{Score: s, Moving: moving}, nil
 }
 
 // clone copies a frame so the caller may reuse its buffer.
