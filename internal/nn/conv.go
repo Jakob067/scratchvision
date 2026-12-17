@@ -15,21 +15,26 @@ import (
 // as well as on the right, with far fewer weights than a Dense layer over all
 // pixels would need. The network learns the filter weights itself.
 //
-// Input has shape [inC, H, W], output [outC, H-k+1, W-k+1]: one channel per
-// filter.
+// Padding surrounds the image with pad rows and columns of zeros. Without
+// it every 3×3 filter shrinks the image by 2 pixels and looks at border
+// pixels less often than at the centre; with pad 1 it keeps the size.
+//
+// Input has shape [inC, H, W], output [outC, H+2·pad-k+1, W+2·pad-k+1]: one
+// channel per filter.
 type Conv2D struct {
 	W, B      Param // W has shape [outC, inC, k, k], B has shape [outC]
 	inC, outC int
-	k         int
+	k, pad    int
 	in        *tensor.Tensor
 }
 
-// NewConv2D returns outC filters of size k×k over inC channels, all weights 0.
-func NewConv2D(inC, outC, k int) (*Conv2D, error) {
-	if inC <= 0 || outC <= 0 || k <= 0 {
-		return nil, fmt.Errorf("nn: conv needs positive sizes, got %d -> %d channels, kernel %d", inC, outC, k)
+// NewConv2D returns outC filters of size k×k over inC channels, all weights
+// 0, with pad zeros around the input.
+func NewConv2D(inC, outC, k, pad int) (*Conv2D, error) {
+	if inC <= 0 || outC <= 0 || k <= 0 || pad < 0 {
+		return nil, fmt.Errorf("nn: conv needs positive sizes, got %d -> %d channels, kernel %d, padding %d", inC, outC, k, pad)
 	}
-	return &Conv2D{W: newParam(outC, inC, k, k), B: newParam(outC), inC: inC, outC: outC, k: k}, nil
+	return &Conv2D{W: newParam(outC, inC, k, k), B: newParam(outC), inC: inC, outC: outC, k: k, pad: pad}, nil
 }
 
 // OutShape accepts [inC, H, W] with room for at least one filter position.
@@ -37,7 +42,7 @@ func (c *Conv2D) OutShape(in []int) ([]int, error) {
 	if len(in) != 3 || in[0] != c.inC {
 		return nil, fmt.Errorf("conv wants input [%d H W], got %v", c.inC, in)
 	}
-	oh, ow := in[1]-c.k+1, in[2]-c.k+1
+	oh, ow := in[1]+2*c.pad-c.k+1, in[2]+2*c.pad-c.k+1
 	if oh <= 0 || ow <= 0 {
 		return nil, fmt.Errorf("conv kernel %d does not fit input %v", c.k, in)
 	}
@@ -47,8 +52,8 @@ func (c *Conv2D) OutShape(in []int) ([]int, error) {
 // Forward computes every filter at every position.
 func (c *Conv2D) Forward(x *tensor.Tensor) *tensor.Tensor {
 	c.in = x
-	H, W, K := x.Shape[1], x.Shape[2], c.k
-	OH, OW := H-K+1, W-K+1
+	H, W, K, P := x.Shape[1], x.Shape[2], c.k, c.pad
+	OH, OW := H+2*P-K+1, W+2*P-K+1
 	out := tensor.New(c.outC, OH, OW)
 	w, b := c.W.Value.Data, c.B.Value.Data
 	for f := range c.outC {
@@ -57,8 +62,16 @@ func (c *Conv2D) Forward(x *tensor.Tensor) *tensor.Tensor {
 				sum := b[f]
 				for ch := range c.inC {
 					for ky := range K {
+						iy := oy + ky - P
+						if iy < 0 || iy >= H {
+							continue // a padding row: zeros add nothing
+						}
 						for kx := range K {
-							sum += w[((f*c.inC+ch)*K+ky)*K+kx] * x.Data[(ch*H+oy+ky)*W+ox+kx]
+							ix := ox + kx - P
+							if ix < 0 || ix >= W {
+								continue
+							}
+							sum += w[((f*c.inC+ch)*K+ky)*K+kx] * x.Data[(ch*H+iy)*W+ix]
 						}
 					}
 				}
@@ -75,7 +88,7 @@ func (c *Conv2D) Forward(x *tensor.Tensor) *tensor.Tensor {
 // over all positions.
 func (c *Conv2D) Backward(g *tensor.Tensor) *tensor.Tensor {
 	x := c.in
-	H, W, K := x.Shape[1], x.Shape[2], c.k
+	H, W, K, P := x.Shape[1], x.Shape[2], c.k, c.pad
 	OH, OW := g.Shape[1], g.Shape[2]
 	dx := tensor.New(x.Shape...)
 	w, dw, db := c.W.Value.Data, c.W.Grad.Data, c.B.Grad.Data
@@ -86,9 +99,17 @@ func (c *Conv2D) Backward(g *tensor.Tensor) *tensor.Tensor {
 				db[f] += gv
 				for ch := range c.inC {
 					for ky := range K {
+						iy := oy + ky - P
+						if iy < 0 || iy >= H {
+							continue
+						}
 						for kx := range K {
+							ix := ox + kx - P
+							if ix < 0 || ix >= W {
+								continue
+							}
 							wi := ((f*c.inC+ch)*K+ky)*K + kx
-							xi := (ch*H+oy+ky)*W + ox + kx
+							xi := (ch*H+iy)*W + ix
 							dw[wi] += gv * x.Data[xi]
 							dx.Data[xi] += gv * w[wi]
 						}

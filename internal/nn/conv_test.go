@@ -18,7 +18,7 @@ func image3x3() *tensor.Tensor {
 }
 
 func TestConvForward(t *testing.T) {
-	c, err := NewConv2D(1, 1, 2)
+	c, err := NewConv2D(1, 1, 2, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +31,7 @@ func TestConvForward(t *testing.T) {
 }
 
 func TestConvShapes(t *testing.T) {
-	c, err := NewConv2D(3, 8, 3)
+	c, err := NewConv2D(3, 8, 3, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,10 +47,36 @@ func TestConvShapes(t *testing.T) {
 
 func TestConvGradients(t *testing.T) {
 	rng := rand.New(rand.NewPCG(4, 4))
-	c, err := NewConv2D(2, 3, 3)
+	for _, pad := range []int{0, 1, 2} {
+		c, err := NewConv2D(2, 3, 3, pad)
+		if err != nil {
+			t.Fatal(err)
+		}
+		randomize(rng, c.Params())
+		checkLayer(t, c, randomTensor(rng, 2, 5, 6))
+	}
+}
+
+func TestConvPadding(t *testing.T) {
+	c, err := NewConv2D(1, 1, 3, 1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	randomize(rng, c.Params())
-	checkLayer(t, c, randomTensor(rng, 2, 5, 6))
+	for i := range c.W.Value.Data {
+		c.W.Value.Data[i] = 1 // sums each 3x3 block
+	}
+	out := c.Forward(image3x3())
+	if !slices.Equal(out.Shape, []int{1, 3, 3}) {
+		t.Fatalf("shape %v, want [1 3 3]: padding 1 keeps the size", out.Shape)
+	}
+	// The centre sees all nine pixels, a corner only four of them.
+	if centre, corner := out.At(0, 1, 1), out.At(0, 0, 0); centre != 45 || corner != 12 {
+		t.Errorf("centre %v, corner %v; want 45, 12", centre, corner)
+	}
+	if out, err := c.OutShape([]int{1, 64, 64}); err != nil || !slices.Equal(out, []int{1, 64, 64}) {
+		t.Errorf("OutShape: got %v, %v", out, err)
+	}
+	if _, err := NewConv2D(1, 1, 3, -1); err == nil {
+		t.Error("negative padding: want error")
+	}
 }
