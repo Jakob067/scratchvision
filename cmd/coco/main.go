@@ -5,34 +5,36 @@ package main
 import (
 	"fmt"
 	"os"
-	"runtime"
 	"time"
 
 	"deskwatch/internal/coco"
 )
 
 func main() {
-	if err := run(); err != nil {
+	if err := run(parseFlags()); err != nil {
 		fmt.Fprintln(os.Stderr, "coco:", err)
 		os.Exit(1)
 	}
 }
 
-func run() error {
-	ds, err := coco.Load("data/raw/coco/annotations/instances_val2017.json")
+func run(o options) error {
+	if err := o.validate(); err != nil {
+		return err
+	}
+	ds, err := coco.Load(o.annotations)
 	if err != nil {
 		return err
 	}
-	js, err := jobs(ds, 0)
+	js, err := jobs(ds, o.limit)
 	if err != nil {
 		return err
 	}
-	c, err := newConverter("data/raw/coco/val2017", "data/coco", 0.005)
+	c, err := newConverter(o.images, o.out, o.minArea)
 	if err != nil {
 		return err
 	}
 	start := time.Now()
-	counts, err := convertAll(js, runtime.NumCPU(), c.convert, progress(os.Stdout, len(js)))
+	counts, err := convertAll(js, o.workers, c.convert, progress(os.Stdout, len(js)))
 	if err != nil {
 		fmt.Println()
 		return err
