@@ -49,7 +49,8 @@ func record(ctx context.Context, o options) error {
 	if ctx.Err() != nil {
 		// Ctrl+C is a normal way to stop; every saved frame is complete.
 		fmt.Printf("Stopped after %d of %d frames; they are kept.\n", saved, o.n)
-		return nil
+	} else if err != nil {
+		return err
 	}
-	return err
+	return summary(os.Stdout, o.dir)
 }
