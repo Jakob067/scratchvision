@@ -5,6 +5,8 @@ package main
 import (
 	"fmt"
 	"os"
+	"runtime"
+	"time"
 
 	"deskwatch/internal/coco"
 )
@@ -29,14 +31,11 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	counts := map[coco.Label]int{}
-	for _, j := range js {
-		label, err := c.convert(j)
-		if err != nil {
-			return err
-		}
-		counts[label]++
+	start := time.Now()
+	counts, err := convertAll(js, runtime.NumCPU(), c.convert)
+	if err != nil {
+		return err
 	}
-	fmt.Println(counts)
+	fmt.Println(counts, time.Since(start).Round(time.Millisecond))
 	return nil
 }
