@@ -38,11 +38,11 @@ func defaults() options {
 	return options{
 		roots:       []string{"data/coco", "data"},
 		task:        "person",
-		epochs:      15,
+		epochs:      30,
 		valFraction: 0.2,
 		seed:        1,
 		out:         "person.model",
-		cfg:         train.Config{LearningRate: 0.01, BatchSize: 32, Flip: true, Workers: runtime.NumCPU()},
+		cfg:         train.Config{LearningRate: 0.05, BatchSize: 32, Flip: true, Workers: runtime.NumCPU()},
 	}
 }
 
