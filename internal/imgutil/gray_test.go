@@ -27,7 +27,9 @@ func TestGrayYCbCrMatchesGeneric(t *testing.T) {
 	for y := img.Rect.Min.Y; y < img.Rect.Max.Y; y++ {
 		for x := img.Rect.Min.X; x < img.Rect.Max.X; x++ {
 			f, s := fast.GrayAt(x, y).Y, slow.GrayAt(x, y).Y
-			if f != img.YCbCrAt(x, y).Y || f-s+1 > 2 { // equal to Y, within 1 of generic
+			// The fast path must equal Y and stay within rounding of the
+			// generic path.
+			if d := int(f) - int(s); f != img.YCbCrAt(x, y).Y || d < -1 || d > 1 {
 				t.Errorf("(%d,%d): fast %d, generic %d, Y %d", x, y, f, s, img.YCbCrAt(x, y).Y)
 			}
 		}
