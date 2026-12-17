@@ -29,7 +29,7 @@ learning project: the owner wants to understand every line.
 - [x] Project setup
 - [x] Frame source (ffmpeg pipe)
 - [x] Motion detection (frame differencing)
-- [ ] Data collection tool: code and tests done, camera run pending
+- [x] Data collection tool
 - [ ] CNN layers with gradient checks
 - [ ] Training (SGD)
 - [ ] Person detection
