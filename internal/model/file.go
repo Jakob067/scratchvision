@@ -73,3 +73,73 @@ func Save(path string, net *nn.Network) error {
 	}
 	return nil
 }
+
+// Read fills params with values from r. The file must hold exactly these
+// parameters with exactly these shapes.
+func Read(r io.Reader, params []nn.Param) error {
+	br := bufio.NewReader(r)
+	get := func(v any) error {
+		if err := binary.Read(br, binary.LittleEndian, v); err != nil {
+			return fmt.Errorf("model: truncated or unreadable file: %w", err)
+		}
+		return nil
+	}
+	var m [4]byte
+	var ver, count uint32
+	for _, v := range []any{&m, &ver, &count} {
+		if err := get(v); err != nil {
+			return err
+		}
+	}
+	if m != magic {
+		return fmt.Errorf("model: not a deskwatch model")
+	}
+	if ver != version {
+		return fmt.Errorf("model: file version %d, want %d", ver, version)
+	}
+	if int(count) != len(params) {
+		return fmt.Errorf("model: file has %d parameters, network has %d", count, len(params))
+	}
+	for i, p := range params {
+		var ndim uint32
+		if err := get(&ndim); err != nil {
+			return err
+		}
+		if int(ndim) != len(p.Value.Shape) {
+			return fmt.Errorf("model: parameter %d has %d dimensions in the file, %d in the network", i, ndim, len(p.Value.Shape))
+		}
+		for d, want := range p.Value.Shape {
+			var got uint32
+			if err := get(&got); err != nil {
+				return err
+			}
+			if int(got) != want {
+				return fmt.Errorf("model: parameter %d dimension %d is %d in the file, %d in the network", i, d, got, want)
+			}
+		}
+		if err := get(p.Value.Data); err != nil {
+			return err
+		}
+	}
+	if _, err := br.ReadByte(); err != io.EOF {
+		return fmt.Errorf("model: unexpected data after the last parameter")
+	}
+	return nil
+}
+
+// Load builds the network and reads its weights from path.
+func Load(path string) (*nn.Network, error) {
+	net, err := Build()
+	if err != nil {
+		return nil, err
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("model: %w", err)
+	}
+	defer f.Close()
+	if err := Read(f, net.Params()); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return net, nil
+}
