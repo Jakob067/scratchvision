@@ -10,7 +10,8 @@ import (
 // Config sets how a network is trained.
 type Config struct {
 	LearningRate float64
-	BatchSize    int // examples per weight update
+	BatchSize    int  // examples per weight update
+	Flip         bool // mirror training examples at random
 }
 
 func (c Config) validate() error {
