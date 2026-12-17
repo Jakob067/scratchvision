@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"strings"
 	"sync"
 	"time"
 
@@ -20,6 +21,7 @@ var _ frame.Source = (*Source)(nil)
 type Source struct {
 	cmd    *exec.Cmd
 	stdout io.ReadCloser
+	stderr *tail
 	width  int
 	height int
 	close  sync.Once
@@ -44,10 +46,12 @@ func start(cmd *exec.Cmd, width, height int) (*Source, error) {
 	if err != nil {
 		return nil, fmt.Errorf("ffmpeg: %w", err)
 	}
+	stderr := &tail{max: 2048}
+	cmd.Stderr = stderr
 	if err := cmd.Start(); err != nil {
 		return nil, fmt.Errorf("ffmpeg: start: %w", err)
 	}
-	return &Source{cmd: cmd, stdout: stdout, width: width, height: height}, nil
+	return &Source{cmd: cmd, stdout: stdout, stderr: stderr, width: width, height: height}, nil
 }
 
 // Next returns the next frame from the process.
@@ -55,7 +59,20 @@ func (s *Source) Next(ctx context.Context) (*image.Gray, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	return readFrame(s.stdout, s.width, s.height)
+	img, err := readFrame(s.stdout, s.width, s.height)
+	if err != nil {
+		return nil, s.fail(err)
+	}
+	return img, nil
+}
+
+// fail explains a read error with what the process reported. Wait must come
+// first: it guarantees that stderr has been copied completely.
+func (s *Source) fail(readErr error) error {
+	if err := s.cmd.Wait(); err != nil {
+		return fmt.Errorf("ffmpeg: %w: %s", err, strings.TrimSpace(s.stderr.String()))
+	}
+	return readErr
 }
 
 // Close stops the process and waits for it to exit. It is safe to call twice.

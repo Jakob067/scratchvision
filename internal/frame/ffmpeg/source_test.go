@@ -4,6 +4,7 @@ import (
 	"context"
 	"os"
 	"os/exec"
+	"strings"
 	"testing"
 	"time"
 )
@@ -17,6 +18,9 @@ func TestMain(m *testing.M) {
 	case "stream": // two 2x2 frames, then keep running
 		os.Stdout.Write([]byte{1, 1, 1, 1, 2, 2, 2, 2})
 		time.Sleep(time.Minute)
+	case "fail":
+		os.Stderr.WriteString("no such camera\n")
+		os.Exit(1)
 	}
 }
 
@@ -51,5 +55,18 @@ func TestSourceCloseTwice(t *testing.T) {
 		if err := s.Close(); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+func TestSourceReportsStderr(t *testing.T) {
+	s, err := start(fake("fail"), 2, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	_, err = s.Next(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "no such camera") {
+		t.Errorf("got %v, want the stderr message", err)
 	}
 }
