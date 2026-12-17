@@ -42,3 +42,26 @@ func (t *Tensor) Clone() *Tensor {
 func (t *Tensor) Zero() {
 	clear(t.Data)
 }
+
+// Index returns the position of an element in Data. For shape [C, H, W] the
+// element (c, y, x) is at (c*H + y)*W + x. It panics if idx does not fit the
+// shape.
+func (t *Tensor) Index(idx ...int) int {
+	if len(idx) != len(t.Shape) {
+		panic(fmt.Sprintf("tensor: %d indices for shape %v", len(idx), t.Shape))
+	}
+	i := 0
+	for d, n := range t.Shape {
+		if idx[d] < 0 || idx[d] >= n {
+			panic(fmt.Sprintf("tensor: index %v out of range for shape %v", idx, t.Shape))
+		}
+		i = i*n + idx[d]
+	}
+	return i
+}
+
+// At returns the element at idx.
+func (t *Tensor) At(idx ...int) float64 { return t.Data[t.Index(idx...)] }
+
+// Set stores v at idx.
+func (t *Tensor) Set(v float64, idx ...int) { t.Data[t.Index(idx...)] = v }

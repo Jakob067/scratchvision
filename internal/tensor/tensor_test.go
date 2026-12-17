@@ -41,3 +41,28 @@ func TestZero(t *testing.T) {
 		t.Error("not zeroed")
 	}
 }
+
+func TestIndex(t *testing.T) {
+	x := New(2, 3, 4)
+	if got := x.Index(1, 2, 3); got != 23 { // (1*3 + 2)*4 + 3
+		t.Errorf("got %d, want 23", got)
+	}
+	x.Set(7, 0, 1, 2)
+	if x.Data[6] != 7 || x.At(0, 1, 2) != 7 {
+		t.Error("Set/At disagree with the flat layout")
+	}
+}
+
+func TestIndexPanics(t *testing.T) {
+	x := New(2, 3)
+	for _, idx := range [][]int{{2, 0}, {0, -1}, {1}} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Errorf("%v: want panic", idx)
+				}
+			}()
+			x.Index(idx...)
+		}()
+	}
+}
