@@ -59,6 +59,7 @@ func (d *Detector) Update(img *image.Gray) (Result, error) {
 		return Result{}, err
 	}
 	d.prev = clone(img)
+	removeShift(delta)
 
 	s := score(delta, d.cfg.PixelThreshold)
 	return Result{Score: s, Moving: s > d.cfg.ScoreThreshold}, nil
