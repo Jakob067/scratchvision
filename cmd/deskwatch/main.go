@@ -5,13 +5,16 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/signal"
 
 	"deskwatch/internal/frame/ffmpeg"
 	"deskwatch/internal/motion"
 )
 
 func main() {
-	if err := watch(context.Background()); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	if err := watch(ctx); err != nil {
 		fmt.Fprintln(os.Stderr, "deskwatch:", err)
 		os.Exit(1)
 	}
@@ -29,5 +32,9 @@ func watch(ctx context.Context) error {
 		return err
 	}
 	defer src.Close()
-	return run(ctx, src, det, os.Stdout)
+	err = run(ctx, src, det, os.Stdout)
+	if ctx.Err() != nil {
+		return nil // Ctrl+C is the normal way to stop
+	}
+	return err
 }
