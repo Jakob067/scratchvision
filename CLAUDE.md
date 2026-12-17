@@ -32,7 +32,7 @@ learning project: the owner wants to understand every line.
 - [x] Data collection tool
 - [x] Import COCO person photos
 - [x] CNN layers with gradient checks
-- [ ] Training (SGD)
+- [x] Training (SGD): 62.5% on COCO validation, overfits from epoch ~20
 - [ ] Person detection
 - [ ] Hand detection
 - [ ] Phone detection
