@@ -1,0 +1,6 @@
+/deskwatch
+/bin/
+# Training data and models contain webcam images of you: never commit them.
+/data/
+*.model
+.DS_Store
