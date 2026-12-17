@@ -1,6 +1,7 @@
 package nn
 
 import (
+	"math/rand/v2"
 	"slices"
 	"testing"
 
@@ -42,4 +43,14 @@ func TestConvShapes(t *testing.T) {
 			t.Errorf("%v: want error", in)
 		}
 	}
+}
+
+func TestConvGradients(t *testing.T) {
+	rng := rand.New(rand.NewPCG(4, 4))
+	c, err := NewConv2D(2, 3, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	randomize(rng, c.Params())
+	checkLayer(t, c, randomTensor(rng, 2, 5, 6))
 }

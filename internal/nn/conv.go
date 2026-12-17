@@ -68,3 +68,39 @@ func (c *Conv2D) Forward(x *tensor.Tensor) *tensor.Tensor {
 	}
 	return out
 }
+
+// Backward applies the chain rule to every product w·x that Forward added
+// up: each one passes the gradient of its output to w (times x) and to x
+// (times w). A weight is used at every position, so its gradient is the sum
+// over all positions.
+func (c *Conv2D) Backward(g *tensor.Tensor) *tensor.Tensor {
+	x := c.in
+	H, W, K := x.Shape[1], x.Shape[2], c.k
+	OH, OW := g.Shape[1], g.Shape[2]
+	dx := tensor.New(x.Shape...)
+	w, dw, db := c.W.Value.Data, c.W.Grad.Data, c.B.Grad.Data
+	for f := range c.outC {
+		for oy := range OH {
+			for ox := range OW {
+				gv := g.Data[(f*OH+oy)*OW+ox]
+				db[f] += gv
+				for ch := range c.inC {
+					for ky := range K {
+						for kx := range K {
+							wi := ((f*c.inC+ch)*K+ky)*K + kx
+							xi := (ch*H+oy+ky)*W + ox + kx
+							dw[wi] += gv * x.Data[xi]
+							dx.Data[xi] += gv * w[wi]
+						}
+					}
+				}
+			}
+		}
+	}
+	return dx
+}
+
+// Params returns the filter weights and the biases.
+func (c *Conv2D) Params() []Param { return []Param{c.W, c.B} }
+
+var _ Layer = (*Conv2D)(nil)
