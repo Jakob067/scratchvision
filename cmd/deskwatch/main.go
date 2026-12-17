@@ -44,9 +44,15 @@ func watch(ctx context.Context, camera ffmpeg.Config, cfg motion.Config) error {
 		return err
 	}
 	defer src.Close()
-	err = run(ctx, src, det, os.Stdout)
+	err = run(ctx, src, det, os.Stdout, isTerminal(os.Stdout))
 	if ctx.Err() != nil {
 		return nil // Ctrl+C is the normal way to stop
 	}
 	return err
+}
+
+// isTerminal reports whether f is a character device such as a terminal.
+func isTerminal(f *os.File) bool {
+	info, err := f.Stat()
+	return err == nil && info.Mode()&os.ModeCharDevice != 0
 }

@@ -10,8 +10,15 @@ import (
 	"deskwatch/internal/motion"
 )
 
-// run reports motion for every frame until the source ends.
-func run(ctx context.Context, src frame.Source, det *motion.Detector, w io.Writer) error {
+// run reports motion for every frame until the source ends. With inPlace set,
+// each report overwrites the previous one, which suits a terminal; otherwise
+// there is one line per frame, which suits pipes and files.
+func run(ctx context.Context, src frame.Source, det *motion.Detector, w io.Writer, inPlace bool) error {
+	format := "%s\n"
+	if inPlace {
+		format = "\r%s" // return to the start of the line
+		defer fmt.Fprintln(w)
+	}
 	for {
 		img, err := src.Next(ctx)
 		if errors.Is(err, io.EOF) {
@@ -24,7 +31,7 @@ func run(ctx context.Context, src frame.Source, det *motion.Detector, w io.Write
 		if err != nil {
 			return err
 		}
-		if _, err := fmt.Fprintln(w, status(res)); err != nil {
+		if _, err := fmt.Fprintf(w, format, status(res)); err != nil {
 			return err
 		}
 	}
