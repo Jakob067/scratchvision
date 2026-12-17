@@ -50,3 +50,28 @@ func (d *Dense) Forward(x *tensor.Tensor) *tensor.Tensor {
 	}
 	return out
 }
+
+// Backward applies the chain rule. Since out[o] depends on W[o, i] through
+// the factor x[i], and on x[i] through the factor W[o, i]:
+//
+//	dL/dW[o, i] = g[o] · x[i]
+//	dL/dB[o]    = g[o]
+//	dL/dx[i]    = Σ_o g[o] · W[o, i]
+func (d *Dense) Backward(g *tensor.Tensor) *tensor.Tensor {
+	dx := tensor.New(d.nIn)
+	w, dw, db := d.W.Value.Data, d.W.Grad.Data, d.B.Grad.Data
+	for o, go_ := range g.Data {
+		row, drow := w[o*d.nIn:][:d.nIn], dw[o*d.nIn:][:d.nIn]
+		db[o] += go_
+		for i, v := range d.in.Data {
+			drow[i] += go_ * v
+			dx.Data[i] += go_ * row[i]
+		}
+	}
+	return dx
+}
+
+// Params returns the weights and the biases.
+func (d *Dense) Params() []Param { return []Param{d.W, d.B} }
+
+var _ Layer = (*Dense)(nil)

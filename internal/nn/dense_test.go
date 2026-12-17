@@ -1,6 +1,7 @@
 package nn
 
 import (
+	"math/rand/v2"
 	"slices"
 	"testing"
 
@@ -36,4 +37,14 @@ func TestDenseShapes(t *testing.T) {
 	if _, err := d.OutShape([]int{2, 2}); err == nil {
 		t.Error("[2 2]: want error")
 	}
+}
+
+func TestDenseGradients(t *testing.T) {
+	rng := rand.New(rand.NewPCG(1, 1))
+	d, err := NewDense(4, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	randomize(rng, d.Params())
+	checkLayer(t, d, randomTensor(rng, 4))
 }
