@@ -30,6 +30,7 @@ learning project: the owner wants to understand every line.
 - [x] Frame source (ffmpeg pipe)
 - [x] Motion detection (frame differencing)
 - [x] Data collection tool
+- [x] Import COCO person photos
 - [ ] CNN layers with gradient checks
 - [ ] Training (SGD)
 - [ ] Person detection
