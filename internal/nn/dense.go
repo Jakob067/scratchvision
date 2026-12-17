@@ -19,8 +19,8 @@ type Dense struct {
 	in        *tensor.Tensor // last input, for Backward
 }
 
-// NewDense returns a layer with nIn inputs and nOut outputs and all weights 0. HeInit gives them
-// random start values.
+// NewDense returns a layer with nIn inputs and nOut outputs and all weights
+// 0. HeInit gives them random start values.
 func NewDense(nIn, nOut int) (*Dense, error) {
 	if nIn <= 0 || nOut <= 0 {
 		return nil, fmt.Errorf("nn: dense needs positive sizes, got %d -> %d", nIn, nOut)
