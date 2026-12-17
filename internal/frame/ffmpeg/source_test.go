@@ -41,3 +41,15 @@ func TestSourceReadsFromProcess(t *testing.T) {
 		t.Errorf("first pixel = %d, want 1", img.Pix[0])
 	}
 }
+
+func TestSourceCloseTwice(t *testing.T) {
+	s, err := start(fake("stream"), 2, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := s.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

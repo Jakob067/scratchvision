@@ -2,10 +2,14 @@ package ffmpeg
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"io"
+	"os"
 	"os/exec"
+	"sync"
+	"time"
 
 	"deskwatch/internal/frame"
 )
@@ -18,14 +22,20 @@ type Source struct {
 	stdout io.ReadCloser
 	width  int
 	height int
+	close  sync.Once
 }
 
-// Open starts ffmpeg for the given camera.
-func Open(cfg Config) (*Source, error) {
+// Open starts ffmpeg for the given camera. The process is stopped when ctx is
+// cancelled or Close is called.
+func Open(ctx context.Context, cfg Config) (*Source, error) {
 	if err := cfg.validate(); err != nil {
 		return nil, err
 	}
-	return start(exec.Command("ffmpeg", args(cfg)...), cfg.Width, cfg.Height)
+	cmd := exec.CommandContext(ctx, "ffmpeg", args(cfg)...)
+	// Ask ffmpeg to exit so it can release the camera; kill it if it hangs.
+	cmd.Cancel = func() error { return cmd.Process.Signal(os.Interrupt) }
+	cmd.WaitDelay = 2 * time.Second
+	return start(cmd, cfg.Width, cfg.Height)
 }
 
 // start is separate from Open so tests can run a fake process.
@@ -48,11 +58,15 @@ func (s *Source) Next(ctx context.Context) (*image.Gray, error) {
 	return readFrame(s.stdout, s.width, s.height)
 }
 
-// Close stops the process.
+// Close stops the process and waits for it to exit. It is safe to call twice.
 func (s *Source) Close() error {
-	if err := s.cmd.Process.Kill(); err != nil {
-		return fmt.Errorf("ffmpeg: kill: %w", err)
-	}
-	s.cmd.Wait() // reports the kill we just asked for
-	return nil
+	var err error
+	s.close.Do(func() {
+		if kerr := s.cmd.Process.Kill(); kerr != nil && !errors.Is(kerr, os.ErrProcessDone) {
+			err = fmt.Errorf("ffmpeg: kill: %w", kerr)
+			return
+		}
+		s.cmd.Wait() // reports the kill we just asked for
+	})
+	return err
 }
