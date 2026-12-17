@@ -26,9 +26,9 @@ learning project: the owner wants to understand every line.
 
 ## Roadmap
 
-- [ ] Project setup
-- [ ] Frame source (ffmpeg pipe)
-- [ ] Motion detection (frame differencing)
+- [x] Project setup
+- [ ] Frame source (ffmpeg pipe): code and tests done, camera run pending
+- [ ] Motion detection (frame differencing): code and tests done, camera run pending
 - [ ] Data collection tool
 - [ ] CNN layers with gradient checks
 - [ ] Training (SGD)
