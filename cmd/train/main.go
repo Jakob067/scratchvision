@@ -8,6 +8,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"runtime"
+	"slices"
 	"time"
 
 	"deskwatch/internal/model"
@@ -16,7 +17,7 @@ import (
 )
 
 func main() {
-	if err := run(defaults()); err != nil {
+	if err := run(parseFlags()); err != nil {
 		fmt.Fprintln(os.Stderr, "train:", err)
 		os.Exit(1)
 	}
@@ -46,6 +47,9 @@ func defaults() options {
 }
 
 func run(o options) error {
+	if err := o.validate(); err != nil {
+		return err
+	}
 	start := time.Now()
 	var sources []source
 	var trainSet, valSet []train.Example
@@ -57,7 +61,7 @@ func run(o options) error {
 		if len(src.train)+len(src.val) == 0 {
 			continue
 		}
-		no, yes := count(append(src.train, src.val...))
+		no, yes := count(slices.Concat(src.train, src.val))
 		fmt.Printf("%-10s %5d frames (%d yes, %d no): %d training, %d validation\n",
 			root, len(src.train)+len(src.val), yes, no, len(src.train), len(src.val))
 		sources = append(sources, src)
