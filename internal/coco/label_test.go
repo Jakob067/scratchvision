@@ -1,6 +1,7 @@
 package coco
 
 import (
+	"image"
 	"strings"
 	"testing"
 )
@@ -35,6 +36,26 @@ func TestClassify(t *testing.T) {
 	for _, tt := range tests {
 		if got := Classify(tt.people, area, min); got != tt.want {
 			t.Errorf("%v: got %v, want %v", tt.people, got, tt.want)
+		}
+	}
+}
+
+func TestClassifyCrop(t *testing.T) {
+	// A 640x480 photo cropped to its middle band, y 60 to 420.
+	crop := image.Rect(0, 60, 640, 420)
+	tests := []struct {
+		name   string
+		person Box
+		want   Label
+	}{
+		{"inside", Box{100, 100, 200, 300}, Person},
+		{"cut away above", Box{100, 0, 200, 50}, NoPerson},
+		{"mostly cut away", Box{100, 0, 110, 65}, Unclear}, // 10x5 px remain
+		{"half visible", Box{0, 0, 100, 160}, Person},      // 100x100 px remain
+	}
+	for _, tt := range tests {
+		if got := ClassifyCrop([]Box{tt.person}, crop, 0.005); got != tt.want {
+			t.Errorf("%s: got %v, want %v", tt.name, got, tt.want)
 		}
 	}
 }

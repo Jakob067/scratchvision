@@ -1,5 +1,7 @@
 package coco
 
+import "image"
+
 // Box is an axis-aligned rectangle in pixels, from (X0, Y0) up to (X1, Y1).
 type Box struct{ X0, Y0, X1, Y1 float64 }
 
@@ -65,4 +67,24 @@ func Classify(people []Box, area, minFraction float64) Label {
 		}
 	}
 	return Unclear
+}
+
+// Intersect returns the part of b that lies inside c. It is empty (Area 0) if
+// they do not overlap.
+func (b Box) Intersect(c Box) Box {
+	return Box{max(b.X0, c.X0), max(b.Y0, c.Y0), min(b.X1, c.X1), min(b.Y1, c.Y1)}
+}
+
+// ClassifyCrop labels the part of a picture inside crop. Boxes are clipped
+// to the crop first: a person who is cut away no longer counts, and one who
+// is half cut away counts with the visible half.
+func ClassifyCrop(people []Box, crop image.Rectangle, minFraction float64) Label {
+	c := Box{float64(crop.Min.X), float64(crop.Min.Y), float64(crop.Max.X), float64(crop.Max.Y)}
+	var inside []Box
+	for _, b := range people {
+		if in := b.Intersect(c); in.Area() > 0 {
+			inside = append(inside, in)
+		}
+	}
+	return Classify(inside, c.Area(), minFraction)
 }
