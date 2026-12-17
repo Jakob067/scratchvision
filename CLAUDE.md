@@ -28,7 +28,7 @@ learning project: the owner wants to understand every line.
 
 - [x] Project setup
 - [x] Frame source (ffmpeg pipe)
-- [ ] Motion detection (frame differencing): code and tests done, camera run pending
+- [x] Motion detection (frame differencing)
 - [ ] Data collection tool
 - [ ] CNN layers with gradient checks
 - [ ] Training (SGD)
