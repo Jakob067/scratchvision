@@ -1,6 +1,7 @@
 package dataset
 
 import (
+	"errors"
 	"fmt"
 	"image"
 	"image/png"
@@ -34,12 +35,9 @@ func NewWriter(root, label string) (*Writer, error) {
 // training sees exactly what the camera delivered, and any image viewer can
 // open it.
 func (w *Writer) Save(img image.Image) (string, error) {
-	w.n++
-	name := fmt.Sprintf("%s-%04d.png", w.now().Format("20060102-150405"), w.n)
-	path := filepath.Join(w.dir, name)
-	f, err := os.Create(path)
+	f, path, err := w.create()
 	if err != nil {
-		return "", fmt.Errorf("dataset: %w", err)
+		return "", err
 	}
 	if err := png.Encode(f, img); err != nil {
 		f.Close()
@@ -51,4 +49,23 @@ func (w *Writer) Save(img image.Image) (string, error) {
 		return "", fmt.Errorf("dataset: %w", err)
 	}
 	return path, nil
+}
+
+// create opens a new file named after the time and a counter. O_EXCL makes
+// the open fail if the file exists, so an earlier run started in the same
+// second is never overwritten: the counter simply moves on.
+func (w *Writer) create() (*os.File, string, error) {
+	stamp := w.now().Format("20060102-150405")
+	for {
+		w.n++
+		path := filepath.Join(w.dir, fmt.Sprintf("%s-%04d.png", stamp, w.n))
+		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+		if errors.Is(err, os.ErrExist) {
+			continue
+		}
+		if err != nil {
+			return nil, "", fmt.Errorf("dataset: %w", err)
+		}
+		return f, path, nil
+	}
 }
