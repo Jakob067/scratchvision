@@ -149,6 +149,51 @@ of them non-commercial. Fine for learning; do not publish the frames.
 | `-limit`       | `0`                                              | convert at most this many photos (0: all)     |
 | `-workers`     | number of CPU cores                              | photos converted at the same time             |
 
+## Training
+
+`train` teaches the person network from the frames in `data/coco` and
+`data` and saves the best weights to `person.model`:
+
+```sh
+go run ./cmd/train
+```
+
+```
+data/coco   4831 frames (2454 yes, 2377 no): 3865 training, 966 validation
+epoch  1/30  train loss 0.700  val loss 0.675  val acc  55.9%  1.6s  best
+...
+best validation accuracy 62.5%
+saved person.model
+```
+
+Each source keeps 20% of its frames for validation; the network never trains
+on them, so their accuracy shows how it does on frames it has not seen.
+After every epoch the weights with the best validation accuracy are kept.
+
+The network turns a 72x40 grey frame into "person" or "no person": three
+rounds of 3x3 convolution, ReLU and 2x2 max pooling, then one dense layer,
+about 8,800 weights in all. Training uses plain SGD with mini-batches of 32,
+mirrors frames at random, and spreads every batch over all CPU cores (about
+10 times faster than one core).
+
+**Current result: 62.5% on COCO.** From about epoch 20 the training loss keeps
+falling while the validation loss rises: the network starts memorising its
+3,865 training frames. More frames, above all your own webcam frames, are the
+main way to improve.
+
+| Flag       | Default          | Meaning                                    |
+|------------|------------------|--------------------------------------------|
+| `-data`    | `data/coco,data` | comma-separated data folders               |
+| `-task`    | `person`         | task folder inside each data folder        |
+| `-epochs`  | `30`             | passes over the training frames            |
+| `-lr`      | `0.05`           | learning rate                              |
+| `-batch`   | `32`             | frames per weight update                   |
+| `-flip`    | `true`           | mirror training frames at random           |
+| `-workers` | CPU cores        | frames processed at the same time          |
+| `-val`     | `0.2`            | fraction of frames kept for validation     |
+| `-seed`    | `1`              | random seed; the same seed repeats a run   |
+| `-out`     | `person.model`   | model file to write                        |
+
 ## Tests
 
 ```sh
