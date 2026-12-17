@@ -23,3 +23,16 @@ learning project: the owner wants to understand every line.
 - Idiomatic Go: clear package boundaries, small interfaces, errors returned,
   not panicked.
 - Keep this file and its roadmap up to date.
+
+## Roadmap
+
+- [ ] Project setup
+- [ ] Frame source (ffmpeg pipe)
+- [ ] Motion detection (frame differencing)
+- [ ] Data collection tool
+- [ ] CNN layers with gradient checks
+- [ ] Training (SGD)
+- [ ] Person detection
+- [ ] Hand detection
+- [ ] Phone detection
+- [ ] Pomodoro / focus-tracker integration
