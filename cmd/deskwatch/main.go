@@ -15,11 +15,18 @@ import (
 func main() {
 	camera := ffmpeg.DefaultConfig()
 	flag.StringVar(&camera.Device, "device", camera.Device, "camera index or name")
+	cfg := motion.DefaultConfig()
+	flag.IntVar(&cfg.PixelThreshold, "pixel-threshold", cfg.PixelThreshold,
+		"brightness change (0-255) that counts a pixel as changed")
+	flag.Float64Var(&cfg.ScoreThreshold, "score-threshold", cfg.ScoreThreshold,
+		"fraction of changed pixels (0-1) that counts as motion")
+	flag.IntVar(&cfg.HoldFrames, "hold", cfg.HoldFrames,
+		"frames that motion stays reported after it stops")
 	flag.Parse()
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	if err := watch(ctx, camera); err != nil {
+	if err := watch(ctx, camera, cfg); err != nil {
 		fmt.Fprintln(os.Stderr, "deskwatch:", err)
 		os.Exit(1)
 	}
@@ -27,8 +34,8 @@ func main() {
 
 // watch wires the camera to the detector. It is separate from main so that
 // deferred calls run before the process exits.
-func watch(ctx context.Context, camera ffmpeg.Config) error {
-	det, err := motion.New(motion.DefaultConfig())
+func watch(ctx context.Context, camera ffmpeg.Config, cfg motion.Config) error {
+	det, err := motion.New(cfg)
 	if err != nil {
 		return err
 	}
