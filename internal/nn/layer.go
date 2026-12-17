@@ -10,10 +10,20 @@ import "deskwatch/internal/tensor"
 type Param struct {
 	Value *tensor.Tensor
 	Grad  *tensor.Tensor
+	// FanIn is how many inputs each output adds up through these weights;
+	// it sets the scale of their random start values. It is 0 for biases,
+	// which start at 0.
+	FanIn int
 }
 
 func newParam(shape ...int) Param {
 	return Param{Value: tensor.New(shape...), Grad: tensor.New(shape...)}
+}
+
+func newWeights(fanIn int, shape ...int) Param {
+	p := newParam(shape...)
+	p.FanIn = fanIn
+	return p
 }
 
 // Layer is one step of a network.

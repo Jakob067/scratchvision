@@ -29,12 +29,12 @@ type Conv2D struct {
 }
 
 // NewConv2D returns outC filters of size k×k over inC channels, all weights
-// 0, with pad zeros around the input.
+// 0, with pad zeros around the input. HeInit gives them random start values.
 func NewConv2D(inC, outC, k, pad int) (*Conv2D, error) {
 	if inC <= 0 || outC <= 0 || k <= 0 || pad < 0 {
 		return nil, fmt.Errorf("nn: conv needs positive sizes, got %d -> %d channels, kernel %d, padding %d", inC, outC, k, pad)
 	}
-	return &Conv2D{W: newParam(outC, inC, k, k), B: newParam(outC), inC: inC, outC: outC, k: k, pad: pad}, nil
+	return &Conv2D{W: newWeights(inC*k*k, outC, inC, k, k), B: newParam(outC), inC: inC, outC: outC, k: k, pad: pad}, nil
 }
 
 // OutShape accepts [inC, H, W] with room for at least one filter position.
